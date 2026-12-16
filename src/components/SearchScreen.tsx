@@ -8,6 +8,7 @@ import MenuCard from "./MenuCard";
 import SavedSummary from "./SavedSummary";
 import Toast, { type ToastState } from "./Toast";
 import SettingsButton from "./SettingsButton";
+import HistoryButton from "./HistoryButton";
 import { copiedMessage, openOrderApp, orderAppStore, orderQuery } from "@/lib/order";
 import { APP_OPEN_TIMEOUT_MS, ORDER_APPS } from "../../config/orderApps";
 
@@ -61,7 +62,7 @@ export default function SearchScreen({ menus, categories, isSample }: Props) {
 
   const onEaten = (m: ScoredMenu) => {
     const saved = savedKcal(m);
-    const rec = recordStore.add({ menuId: m.id, category: m.category, savedKcal: saved });
+    const rec = recordStore.add({ menuId: m.id, menuName: `${m.brand} ${m.name}`, category: m.category, savedKcal: saved });
     track("eaten", { menuId: m.id, category: m.category, savedKcal: saved });
     setToast({
       key: Date.now(),
@@ -114,7 +115,10 @@ export default function SearchScreen({ menus, categories, isSample }: Props) {
           <h1 className="text-lg font-bold">
             배달에 만족<span className="text-accent">.</span>
           </h1>
-          <SettingsButton app={orderApp} onChange={orderAppStore.set} />
+          <div className="flex">
+            <HistoryButton records={records} />
+            <SettingsButton app={orderApp} onChange={orderAppStore.set} />
+          </div>
         </div>
         <div className="mt-2">
           <SavedSummary total={total} count={count} category={top} onShareOpen={closeToast} />
