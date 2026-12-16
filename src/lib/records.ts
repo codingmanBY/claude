@@ -3,6 +3,7 @@ export type EatRecord = {
   id: string;
   menuId: string;
   menuName?: string; // menuId는 CSV 줄 번호라 바뀔 수 있어서 이름도 남긴다 (옛 기록엔 없음)
+  amount?: string; // "2개", "300g"
   category: string;
   savedKcal: number;
   at: string; // ISO
@@ -37,6 +38,16 @@ export function monthRecords(records: EatRecord[], now: Date = new Date()): EatR
 
 export function monthTotal(records: EatRecord[], now: Date = new Date()): number {
   return monthRecords(records, now).reduce((s, r) => s + Math.max(0, r.savedKcal), 0);
+}
+
+/** 이 시간 안에 "먹었어요"를 또 누르면 기록하지 않는다 (연타·장난 방지) */
+export const REPEAT_BLOCK_MS = 60_000;
+
+export function isTooSoon(records: EatRecord[], now: Date = new Date()): boolean {
+  return records.some((r) => {
+    const passed = now.getTime() - new Date(r.at).getTime();
+    return passed >= 0 && passed < REPEAT_BLOCK_MS;
+  });
 }
 
 /** 이번 달 가장 많이 먹은 카테고리 (공유 카드 문구용) */

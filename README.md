@@ -126,6 +126,7 @@ npm run dev
 
 ```
 data/menus.csv            원본 데이터 (여기만 바꾸면 됨)
+config/battles.ts         첫 화면 비교 목록 (이거 먹을 바엔 저거)
 config/thresholds.ts      신호등 기준값, 체지방 환산 기준
 scripts/build-data.ts     CSV → JSON 변환 + 경고
 src/lib/

@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { pickRecommendation, savedKcal, searchMenus, sortMenus, type ScoredMenu, type SortMode } from "@/lib/compare";
-import { monthRecords, monthTotal, recordStore, topCategory } from "@/lib/records";
+import { isTooSoon, monthRecords, monthTotal, recordStore, topCategory } from "@/lib/records";
 import { track } from "@/lib/analytics";
+import { amountLabel, type Battle } from "@/lib/battles";
 import MenuCard from "./MenuCard";
+import BattleCard from "./BattleCard";
+import AmountDialog, { type Eating } from "./AmountDialog";
 import SavedSummary from "./SavedSummary";
 import Toast, { type ToastState } from "./Toast";
 import SettingsButton from "./SettingsButton";
@@ -12,7 +15,7 @@ import HistoryButton from "./HistoryButton";
 import { copiedMessage, openOrderApp, orderAppStore, orderQuery } from "@/lib/order";
 import { APP_OPEN_TIMEOUT_MS, ORDER_APPS } from "../../config/orderApps";
 
-type Props = { menus: ScoredMenu[]; categories: string[]; isSample: boolean };
+type Props = { battles: Battle[]; menus: ScoredMenu[]; categories: string[]; isSample: boolean };
 
 const SORTS: { mode: SortMode; label: string }[] = [
   { mode: "light", label: "덜 부담스러운 순" },
@@ -28,11 +31,12 @@ const clientMonthKey = () => {
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 
-export default function SearchScreen({ menus, categories, isSample }: Props) {
+export default function SearchScreen({ battles, menus, categories, isSample }: Props) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortMode>("light");
   const [redOpenFor, setRedOpenFor] = useState<string | null>(null); // 검색어가 바뀌면 다시 접힌다
   const [toast, setToast] = useState<ToastState>(null);
+  const [eating, setEating] = useState<Eating | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
 
   const records = useSyncExternalStore(recordStore.subscribe, recordStore.getSnapshot, recordStore.getServerSnapshot);
@@ -60,10 +64,22 @@ export default function SearchScreen({ menus, categories, isSample }: Props) {
     return () => clearTimeout(t);
   }, [query, found.length]);
 
-  const onEaten = (m: ScoredMenu) => {
-    const saved = savedKcal(m);
-    const rec = recordStore.add({ menuId: m.id, menuName: `${m.brand} ${m.name}`, category: m.category, savedKcal: saved });
-    track("eaten", { menuId: m.id, category: m.category, savedKcal: saved });
+  // 1단계: 얼마나 먹었는지 팝업으로 묻는다
+  const askAmount = (e: Eating) => {
+    if (isTooSoon(recordStore.getSnapshot())) {
+      setToast({ key: Date.now(), message: "아까 먹었다고 했어요! 1분 뒤에 다시 눌러주세요" });
+      return;
+    }
+    setToast(null);
+    setEating(e);
+  };
+
+  // 2단계: 양을 곱해서 기록한다
+  const saveEaten = (e: Eating, n: number) => {
+    setEating(null);
+    const saved = e.saved * n;
+    const rec = recordStore.add({ menuId: e.menuId, menuName: e.name, amount: amountLabel(e.basis, n), category: e.category, savedKcal: saved });
+    track("eaten", { menuId: e.menuId, category: e.category, savedKcal: saved, amount: n });
     setToast({
       key: Date.now(),
       message: saved > 0 ? `${fmt(saved)}kcal 아꼈어요 👍` : "기록했어요. 이번 건 평균보다 많아서 0kcal예요",
@@ -71,7 +87,12 @@ export default function SearchScreen({ menus, categories, isSample }: Props) {
     });
   };
 
-  const onOrder = async (m: ScoredMenu) => {
+  const onEaten = (m: ScoredMenu) => askAmount({ menuId: m.id, name: `${m.brand} ${m.name}`, category: m.category, basis: m.basis, kcal: m.kcal, saved: savedKcal(m) });
+
+  const onBattleEaten = (b: Battle) =>
+    askAmount({ menuId: b.main.id, name: `${b.brand} ${b.light.items.join(" + ")}`, category: b.category, basis: b.per ?? "1인분", kcal: b.light.kcal, saved: b.diff });
+
+  const onOrder = async (m: Pick<ScoredMenu, "id" | "brand" | "name" | "category">) => {
     const q = orderQuery(m);
     track("order_click", { app: orderApp, menuId: m.id, category: m.category });
     const copied = await openOrderApp(orderApp, q, APP_OPEN_TIMEOUT_MS);
@@ -81,10 +102,14 @@ export default function SearchScreen({ menus, categories, isSample }: Props) {
     });
   };
 
+  const onBattleOrder = (b: Battle) => onOrder({ ...b.main, category: b.category });
+
+  const battleSources = [...new Map(battles.flatMap((b) => b.sources.map((s) => [s.url, { ...s, brand: b.brand }] as const))).values()];
+
   const onCardClick = (m: ScoredMenu) => track("card_click", { menuId: m.id, category: m.category, light: m.judgement.light });
 
   const chip = (label: string, value: string) => {
-    const on = (label === "전체" && query.trim() === "") || query.trim() === value && value !== "";
+    const on = (label === "비교" && query.trim() === "") || query.trim() === value && value !== "";
     return (
       <button
         key={label}
@@ -116,7 +141,7 @@ export default function SearchScreen({ menus, categories, isSample }: Props) {
             배달에 만족<span className="text-accent">.</span>
           </h1>
           <div className="flex">
-            <HistoryButton records={records} />
+            <HistoryButton records={records} onRemove={recordStore.remove} />
             <SettingsButton app={orderApp} onChange={orderAppStore.set} />
           </div>
         </div>
@@ -152,7 +177,7 @@ export default function SearchScreen({ menus, categories, isSample }: Props) {
           )}
         </form>
         <nav aria-label="카테고리" className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1">
-          {chip("전체", "")}
+          {chip("비교", "")}
           {categories.map((c) => chip(c, c))}
         </nav>
       </header>
@@ -164,7 +189,31 @@ export default function SearchScreen({ menus, categories, isSample }: Props) {
           </p>
         )}
 
-        {sorted.length > 0 ? (
+        {query.trim() === "" ? (
+          <>
+            <p className="mb-3 text-center text-xs text-muted">😋 먹었어요 · 🛵 바로 시키기</p>
+            <ul className="flex flex-col gap-4">
+              {battles.map((b) => (
+                <li key={b.id}>
+                  <BattleCard battle={b} orderLabel={ORDER_APPS[orderApp].label} onEaten={onBattleEaten} onOrder={onBattleOrder} />
+                </li>
+              ))}
+            </ul>
+            <details className="mt-4 text-xs text-muted">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-center underline underline-offset-2">칼로리 출처 보기</summary>
+              <ul>
+                {battleSources.map((s) => (
+                  <li key={s.url}>
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center underline underline-offset-2">
+                      {s.brand} · {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p>&lsquo;참고값&rsquo;은 브랜드 공식 열량이 아니라 사용자DB 값이에요.</p>
+            </details>
+          </>
+        ) : sorted.length > 0 ? (
           <>
             {pick && (
               <a
@@ -231,6 +280,7 @@ export default function SearchScreen({ menus, categories, isSample }: Props) {
         영양 정보는 각 출처 기준이며 실제 제품과 다를 수 있어요. 의학적 조언이 아니에요. 체지방은 7,700kcal ≈ 1kg으로 계산한 추정치예요.
       </footer>
 
+      {eating && <AmountDialog eating={eating} onSave={saveEaten} onClose={() => setEating(null)} />}
       <Toast toast={toast} onClose={closeToast} />
     </div>
   );

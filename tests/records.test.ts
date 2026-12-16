@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthTotal, parseRecords, topCategory, type EatRecord } from "../src/lib/records";
+import { isTooSoon, monthTotal, parseRecords, topCategory, type EatRecord } from "../src/lib/records";
 
 const r = (at: string, savedKcal: number, category = "치킨"): EatRecord => ({ id: at, menuId: "m", category, savedKcal, at });
 const now = new Date(2026, 11, 15); // 2026-12-15
@@ -17,6 +17,13 @@ describe("records", () => {
     expect(parseRecords('{"a":1}')).toEqual([]);
     expect(parseRecords('[{"id":1}]')).toEqual([]);
     expect(parseRecords(null)).toEqual([]);
+  });
+  it("1분 안에 또 누르면 막는다", () => {
+    const ago = (ms: number) => [r(new Date(now.getTime() - ms).toISOString(), 1)];
+    expect(isTooSoon([], now)).toBe(false);
+    expect(isTooSoon(ago(0), now)).toBe(true);
+    expect(isTooSoon(ago(59_999), now)).toBe(true);
+    expect(isTooSoon(ago(60_000), now)).toBe(false);
   });
   it("가장 많이 먹은 카테고리", () => {
     const t = now.toISOString();
