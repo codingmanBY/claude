@@ -2,6 +2,7 @@
 export type EatRecord = {
   id: string;
   menuId: string;
+  menuName?: string; // menuId는 CSV 줄 번호라 바뀔 수 있어서 이름도 남긴다 (옛 기록엔 없음)
   category: string;
   savedKcal: number;
   at: string; // ISO
