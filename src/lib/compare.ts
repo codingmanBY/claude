@@ -2,9 +2,17 @@ import { KCAL_PER_KG_FAT } from "../../config/thresholds";
 import type { Baseline, Menu } from "../types/menu";
 import { judge, type Judgement, type Light } from "./trafficLight";
 
-/** 비교 그룹: 같은 카테고리 + 같은 기준량 */
+/**
+ * 먹는 단위: 괄호 안 무게를 뺀 기준량. "1개(223g)" → "1개", "100g(먹는 부분)" → "100g"
+ * 버거는 1개끼리, 피자는 1조각끼리, 치킨은 100g끼리 비교한다.
+ */
+export function basisUnit(basis: string): string {
+  return basis.replace(/\(.*?\)/g, "").replace(/\s+/g, "").trim();
+}
+
+/** 비교 그룹: 같은 카테고리 + 같은 먹는 단위 */
 export function groupKey(m: { category: string; basis: string }): string {
-  return `${m.category}__${m.basis}`;
+  return `${m.category}__${basisUnit(m.basis)}`;
 }
 
 /**

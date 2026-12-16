@@ -1,6 +1,7 @@
 import { BASELINE_BRAND } from "../../config/thresholds";
 import { RELIABILITIES, type Baseline, type Menu, type MenuData, type Reliability } from "../types/menu";
 import { parseCsv } from "./csv";
+import { groupKey } from "./compare";
 
 const COLUMNS = {
   category: "카테고리",
@@ -121,6 +122,6 @@ function checkRows(menus: Menu[], baselines: Baseline[], warn: (m: string) => vo
     if (r.sourceUrl && !/^https?:\/\//.test(r.sourceUrl)) warn(`${r.id}: 출처URL이 http로 시작하지 않아요`);
     if (!r.sourceUrl && !r.sourceLabel.includes("샘플")) warn(`${r.id}: 출처URL이 비어 있어요 (카드에 링크가 안 나와요)`);
   }
-  const groups = new Set(menus.map((m) => `${m.category}|${m.basis}`));
-  for (const b of baselines) if (!groups.has(`${b.category}|${b.basis}`)) warn(`기준값 ${b.category} (${b.basis}): 같은 카테고리·기준량 메뉴가 없어서 쓰이지 않아요`);
+  const groups = new Set(menus.map(groupKey));
+  for (const b of baselines) if (!groups.has(groupKey(b))) warn(`기준값 ${b.category} (${b.basis}): 같은 카테고리·먹는 단위 메뉴가 없어서 쓰이지 않아요`);
 }

@@ -25,7 +25,7 @@ describe("평균", () => {
   });
   it("같은 카테고리라도 기준량이 다르면 섞지 않는다", () => {
     const avg = averageKcalByGroup(menus, []);
-    expect(avg.get("피자__1조각(150g)")).toBe(350);
+    expect(avg.get("피자__1조각")).toBe(350);
     expect(avg.has("피자__100g")).toBe(false);
   });
   it("평균 대비 차이", () => {
@@ -74,5 +74,16 @@ describe("검색", () => {
   it("메뉴명/브랜드 부분 일치, 공백 무시", () => {
     expect(searchMenus(menus, "양념").map((m) => m.brand)).toEqual(["테스트B"]);
     expect(searchMenus(menus, "테스트 A 구이")).toHaveLength(1);
+  });
+});
+
+describe("먹는 단위로 비교 그룹 만들기", () => {
+  it("괄호 안 무게는 무시한다", async () => {
+    const { basisUnit, groupKey } = await import("../src/lib/compare");
+    expect(basisUnit("1개(223g)")).toBe("1개");
+    expect(basisUnit("1조각(108g)")).toBe("1조각");
+    expect(basisUnit("100g(먹는 부분)")).toBe("100g");
+    expect(groupKey({ category: "버거", basis: "1개(223g)" })).toBe(groupKey({ category: "버거", basis: "1개(286g)" }));
+    expect(groupKey({ category: "치킨", basis: "100g" })).not.toBe(groupKey({ category: "치킨", basis: "1개(292g)" }));
   });
 });
