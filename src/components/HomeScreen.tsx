@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { isTooSoon, monthRecords, monthTotal, recordStore, topCategory } from "@/lib/records";
 import { track } from "@/lib/analytics";
 import { amountLabel, SORTS, sortBattles, type Battle, type SortId } from "@/lib/battles";
-import { findBattles, findMenus, type MenuLite } from "@/lib/find";
+import { findBattles, findMenus, suggestions, type MenuLite } from "@/lib/find";
 import BattleCard from "./BattleCard";
 import AmountDialog, { type Eating } from "./AmountDialog";
 import SavedSummary from "./SavedSummary";
 import Toast, { type ToastState } from "./Toast";
 import SettingsButton from "./SettingsButton";
-import { Burger, Chicken, Pizza, Search } from "./icons";
+import { Burger, Check, Chicken, Pizza, Scooter, Search } from "./icons";
 import { copiedMessage, openOrderApp, orderAppStore, orderQuery } from "@/lib/order";
 import { APP_OPEN_TIMEOUT_MS, ORDER_APPS } from "../../config/orderApps";
 
@@ -34,7 +34,16 @@ const CRAVING_ICONS: Record<string, typeof Burger> = { 버거: Burger, 치킨: C
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 
 /** 비교 카드가 없을 때: 찾은 메뉴 + 같은 가게의 더 가벼운 메뉴. 그것도 없으면 다른 걸 고르게 안내 */
-function NotFound({ query, results, onReset }: { query: string; results: ReturnType<typeof findMenus>; onReset: () => void }) {
+type NotFoundProps = {
+  query: string;
+  results: ReturnType<typeof findMenus>;
+  orderLabel: string;
+  onEaten: (from: MenuLite, to: MenuLite) => void;
+  onOrder: (m: MenuLite) => void;
+  onReset: () => void;
+};
+
+function NotFound({ query, results, orderLabel, onEaten, onOrder, onReset }: NotFoundProps) {
   const unit = (m: MenuLite) => (m.basis === "100g" ? "kcal/100g" : "kcal");
   return (
     <section className="py-4">
@@ -53,16 +62,29 @@ function NotFound({ query, results, onReset }: { query: string; results: ReturnT
                 </span>
               </p>
               {lighter.length > 0 ? (
-                <ul className="mt-2 space-y-1 rounded-xl bg-accent/8 px-3 py-2">
+                <ul className="mt-2 divide-y divide-accent/15 rounded-xl bg-accent/8 px-3 py-1">
                   {lighter.map((l) => (
-                    <li key={l.id} className="flex items-baseline justify-between gap-3 text-sm">
-                      <span>
-                        <span className="font-semibold text-accent">차라리</span> <span className="font-semibold">{l.name}</span>
-                      </span>
-                      <span className="num shrink-0 font-semibold text-accent">
-                        −{fmt(menu.kcal - l.kcal)}
-                        {unit(l)}
-                      </span>
+                    <li key={l.id} className="py-1 text-sm">
+                      <p className="flex items-baseline justify-between gap-3">
+                        <span>
+                          <span className="font-semibold text-accent">차라리</span> <span className="font-semibold">{l.name}</span>
+                        </span>
+                        <span className="num shrink-0 font-semibold text-accent">
+                          −{fmt(menu.kcal - l.kcal)}
+                          {unit(l)}
+                        </span>
+                      </p>
+                      {/* 카드와 똑같이 바로 기록하거나 시킬 수 있게 (막다른 길이 되지 않게) */}
+                      <div className="-mx-1 flex items-center justify-between">
+                        <button type="button" onClick={() => onEaten(menu, l)} aria-label={`${l.name} 먹었어요`} className="press flex min-h-10 items-center gap-1 px-1 text-xs text-muted">
+                          <Check className="size-4" />
+                          먹었어요
+                        </button>
+                        <button type="button" onClick={() => onOrder(l)} className="press flex min-h-10 items-center gap-1 px-1 text-xs font-semibold">
+                          <Scooter className="size-4" />
+                          {orderLabel}에서 시키기 <span aria-hidden>›</span>
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -87,6 +109,7 @@ export default function HomeScreen({ battles, menus, isSample }: Props) {
   const [eating, setEating] = useState<Eating | null>(null);
   const [sort, setSort] = useState<SortId>("default");
   const [query, setQuery] = useState("");
+  const [findFocused, setFindFocused] = useState(false);
   const searching = query.trim() !== "";
   const closeToast = useCallback(() => setToast(null), []);
 
@@ -110,6 +133,7 @@ export default function HomeScreen({ battles, menus, isSample }: Props) {
   const shown = sortBattles(searching ? findBattles(battles, query) : craving ? battles.filter((b) => b.category === craving) : battles, sort);
   // 비교 카드가 없으면: 그 메뉴와 같은 가게의 더 가벼운 메뉴라도 보여준다
   const fallback = searching && shown.length === 0 ? findMenus(menus, query) : [];
+  const quickPicks = suggestions(battles);
 
   // 검색어 기록: 입력이 멈추고 0.8초 뒤 한 번 (사람들이 뭘 찾는데 없는지 알려고)
   useEffect(() => {
@@ -155,9 +179,10 @@ export default function HomeScreen({ battles, menus, isSample }: Props) {
   const onEaten = (b: Battle) =>
     askAmount({ menuId: b.main.id, name: `${b.brand} ${b.light.items.join(" + ")}`, category: b.category, basis: b.per ?? "1인분", kcal: b.light.kcal, proteinG: b.light.proteinG, saved: b.diff });
 
-  const onOrder = async (b: Battle) => {
-    const q = orderQuery(b.main);
-    track("order_click", { app: orderApp, menuId: b.main.id, category: b.category });
+  const onOrder = (b: Battle) => orderMenu(b.main, b.category);
+  const orderMenu = async (m: { id: string; brand: string; name: string }, category: string) => {
+    const q = orderQuery(m);
+    track("order_click", { app: orderApp, menuId: m.id, category });
     const copied = await openOrderApp(orderApp, q, APP_OPEN_TIMEOUT_MS);
     setToast({
       key: Date.now(),
@@ -191,6 +216,8 @@ export default function HomeScreen({ battles, menus, isSample }: Props) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setFindFocused(true)}
+            onBlur={() => setFindFocused(false)}
             placeholder="메뉴나 가게 이름 (뿌링클, 빅맥…)"
             aria-label="메뉴나 가게 이름으로 찾기"
             autoComplete="off"
@@ -203,6 +230,23 @@ export default function HomeScreen({ battles, menus, isSample }: Props) {
             </button>
           )}
         </form>
+        {/* 찾기 칸을 누르면 자주 땡기는 메뉴를 바로 고를 수 있게 */}
+        {findFocused && !searching && (
+          <div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4" aria-label="추천 검색어">
+            {quickPicks.map((s) => (
+              <button
+                key={s}
+                type="button"
+                // 누르는 순간 찾기 칸이 포커스를 잃어 버튼이 사라지지 않게
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setQuery(s)}
+                className="press min-h-9 shrink-0 rounded-full border border-line px-3 text-sm"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="no-scrollbar -mx-1 mt-1 flex gap-1 overflow-x-auto">
           {[["", battles.length] as const, ...cravings].map(([c, n]) => {
             const Icon = CRAVING_ICONS[c];
@@ -255,7 +299,18 @@ export default function HomeScreen({ battles, menus, isSample }: Props) {
           </label>
         </div>
 
-        {searching && shown.length === 0 && <NotFound query={query.trim()} results={fallback} onReset={() => setQuery("")} />}
+        {searching && shown.length === 0 && (
+          <NotFound
+            query={query.trim()}
+            results={fallback}
+            orderLabel={ORDER_APPS[orderApp].label}
+            onEaten={(from, to) =>
+              askAmount({ menuId: to.id, name: `${to.brand} ${to.name}`, category: to.category, basis: to.basis, kcal: to.kcal, proteinG: null, saved: from.kcal - to.kcal })
+            }
+            onOrder={(m) => orderMenu(m, m.category)}
+            onReset={() => setQuery("")}
+          />
+        )}
 
         <ul>
           {shown.map((b) => (

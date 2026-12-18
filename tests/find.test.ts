@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BATTLES } from "../config/battles";
 import { resolveBattles } from "../src/lib/battles";
-import { findBattles, findMenus, normalize, type MenuLite } from "../src/lib/find";
+import { findBattles, findMenus, isBreakfast, normalize, suggestions, type MenuLite } from "../src/lib/find";
 import { parseMenusCsv } from "../src/lib/parseMenus";
 
 const { menus } = parseMenusCsv(readFileSync("data/menus.csv", "utf8"));
@@ -28,6 +28,17 @@ describe("빠른 찾기", () => {
       expect(l.brand).toBe(hit.menu.brand);
       expect(l.kcal).toBeLessThanOrEqual(hit.menu.kcal * 0.9);
     }
+  });
+  it("저녁 메뉴에 아침 메뉴(머핀, 모닝)를 권하지 않는다", () => {
+    const [hit] = findMenus(lite, "1955");
+    expect(hit.lighter.length).toBeGreaterThan(0);
+    expect(hit.lighter.some((l) => isBreakfast(l.name))).toBe(false);
+  });
+  it("추천 검색어는 평소 메뉴 이름, 양 표시 없이, 중복 없이", () => {
+    const s = suggestions(battles, 99);
+    expect(s).toContain("빅맥");
+    expect(s.some((x) => /\d+조각$/.test(x))).toBe(false);
+    expect(new Set(s).size).toBe(s.length);
   });
   it("더 가벼운 메뉴는 원래 메뉴와 가까운 순서", () => {
     const [hit] = findMenus(lite, "몬스터와퍼");

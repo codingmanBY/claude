@@ -124,6 +124,8 @@ npm run dev
 2. https://vercel.com 에서 "Add New Project" → 저장소 선택 → 설정은 기본값 그대로 → Deploy.
 3. 그다음부터는 GitHub에 올릴 때마다 자동으로 다시 배포돼요.
 
+지금 주소: https://delivery-kcal.vercel.app (주소가 바뀌면 `src/app/layout.tsx`의 `SITE_URL`도 바꿔야 카톡 미리보기 그림이 떠요)
+
 서버와 DB는 쓰지 않아요. 데이터는 빌드할 때 정적 JSON으로 들어가요.
 
 ---
@@ -144,6 +146,12 @@ src/lib/
   records.ts              "이걸로 먹었어요" 기록 (localStorage)
   shareCard.ts            공유 이미지 (1080×1920)
   analytics.ts            이벤트 기록 (분석 도구 연결은 여기 한 곳만)
+  find.ts                 빠른 찾기, 카드 없을 때 같은 가게 가벼운 메뉴 제안
+  brandFont.ts            미리보기 그림·아이콘용 글꼴
+src/app/
+  opengraph-image.tsx     카톡 등 링크 미리보기 그림 (빌드할 때 만들어짐)
+  icon.tsx, apple-icon.tsx 앱 아이콘 (초록 바탕 흰 '차')
+  manifest.ts             '홈 화면에 추가' 설정
 src/components/           화면 컴포넌트
 tests/                    단위 테스트
 ```
@@ -153,11 +161,11 @@ tests/                    단위 테스트
 ## 6. 알아둘 것
 
 - **기록 저장:** 로그인 없이 그 기기의 브라우저(localStorage)에만 저장돼요. 브라우저 데이터를 지우거나 기기를 바꾸면 기록이 사라져요. (2차 버전: Supabase 로그인)
-- **이벤트:** 음식 종류 고르기(`craving`), "먹었어요"(`eaten`), "시키기"(`order_click`)를 `window.dataLayer`에 쌓아요. **아직 어디로도 보내지 않아요.** 분석 도구(GA4, Vercel Analytics 등)를 정하면 `src/lib/analytics.ts`만 고치면 돼요.
+- **이벤트:** 음식 종류 고르기(`craving`), 찾은 글자(`search`), "먹었어요"(`eaten`), "시키기"(`order_click`)를 `window.dataLayer`에 쌓아요. **아직 어디로도 보내지 않아요.** 분석 도구(GA4, Vercel Analytics 등)를 정하면 `src/lib/analytics.ts`만 고치면 돼요.
 - **치킨은 100g 기준:** 데이터에 한 마리 무게가 없어서 치킨 카드는 `kcal/100g`으로 보여줘요. 정렬할 때도 한 끼 기준 카드와 섞지 않고 뒤로 모아요.
 - **바로 시키기:** 세 배달앱 모두 "검색어를 넘겨서 검색 화면 열기"를 공식 지원하지 않아요(2026-12 조사).
   그래서 검색어("브랜드 메뉴명")를 복사하고 앱만 열어요. 1.5초 안에 앱으로 안 넘어가면 앱스토어/플레이스토어로 보내요.
   데스크톱에서는 공식 웹사이트를 새 탭으로 열어요. 앱 주소·스토어 주소는 `config/orderApps.ts` 한 곳에 있어요.
   앱을 여는 주소(`baemin://` 등)는 공식 문서로 확인된 값이 아니라서 **실제 휴대폰에서 꼭 확인**해야 해요.
   기본 앱은 화면 오른쪽 위 "설정"에서 바꾸고, 그 기기에 저장돼요. 클릭은 앱별로 `order_click` 이벤트로 남아요.
-- **아직 없는 기능:** 분석 도구 연결, 치킨 한 마리 기준 열량, 앱(설치형) 버전.
+- **아직 없는 기능:** 분석 도구 연결, 치킨 한 마리 기준 열량, 앱스토어용 앱. (휴대폰 브라우저의 "홈 화면에 추가"로는 앱처럼 쓸 수 있어요)

@@ -11,6 +11,15 @@ export function findBattles(battles: Battle[], query: string): Battle[] {
   return battles.filter((b) => [b.brand, ...b.heavy.items, ...b.light.items].some((t) => normalize(t).includes(q)));
 }
 
+/** 아침에만 파는 메뉴 (맥모닝 등). 저녁에 땡길 때 권하면 시킬 수 없어서, 원래 메뉴가 아침 메뉴일 때만 권한다 */
+export const isBreakfast = (name: string) => /모닝|머핀/.test(name);
+
+/** 찾기 칸을 눌렀을 때 보여줄 추천 검색어: 비교 카드의 "평소 메뉴" 이름 (양 표시는 뺀다) */
+export function suggestions(battles: Battle[], limit = 8): string[] {
+  const names = battles.map((b) => b.heavy.items[0].replace(/\s\d[\d.]*\S*$/, ""));
+  return [...new Set(names)].slice(0, limit);
+}
+
 /** 카드가 없을 때 보여줄 메뉴 (열량을 아는 것만) */
 export type MenuLite = { id: string; brand: string; name: string; category: string; kcal: number; basis: string };
 
@@ -28,7 +37,7 @@ export function findMenus(menus: MenuLite[], query: string, limit = 5): { menu: 
       menu,
       lighter: menus
         // 10% 넘게 가벼운 것 중에서 원래 메뉴와 가장 비슷한(열량이 가까운) 순서. 너무 동떨어진 메뉴를 권하지 않으려고
-        .filter((o) => o.brand === menu.brand && o.category === menu.category && basisUnit(o.basis) === basisUnit(menu.basis) && o.kcal <= menu.kcal * 0.9)
+        .filter((o) => o.brand === menu.brand && o.category === menu.category && basisUnit(o.basis) === basisUnit(menu.basis) && o.kcal <= menu.kcal * 0.9 && (!isBreakfast(o.name) || isBreakfast(menu.name)))
         .toSorted((a, b) => b.kcal - a.kcal)
         .slice(0, 2),
     }));
