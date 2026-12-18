@@ -1,19 +1,20 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { isTooSoon, monthRecords, monthTotal, recordStore, topCategory } from "@/lib/records";
 import { track } from "@/lib/analytics";
 import { amountLabel, SORTS, sortBattles, type Battle, type SortId } from "@/lib/battles";
+import { findBattles, findMenus, type MenuLite } from "@/lib/find";
 import BattleCard from "./BattleCard";
 import AmountDialog, { type Eating } from "./AmountDialog";
 import SavedSummary from "./SavedSummary";
 import Toast, { type ToastState } from "./Toast";
 import SettingsButton from "./SettingsButton";
-import { Burger, Chicken, Pizza } from "./icons";
+import { Burger, Chicken, Pizza, Search } from "./icons";
 import { copiedMessage, openOrderApp, orderAppStore, orderQuery } from "@/lib/order";
 import { APP_OPEN_TIMEOUT_MS, ORDER_APPS } from "../../config/orderApps";
 
-type Props = { battles: Battle[]; isSample: boolean };
+type Props = { battles: Battle[]; menus: MenuLite[]; isSample: boolean };
 
 const noopSubscribe = () => () => {};
 const clientMonthKey = () => {
@@ -32,10 +33,61 @@ const CRAVING_ICONS: Record<string, typeof Burger> = { 버거: Burger, 치킨: C
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 
-export default function HomeScreen({ battles, isSample }: Props) {
+/** 비교 카드가 없을 때: 찾은 메뉴 + 같은 가게의 더 가벼운 메뉴. 그것도 없으면 다른 걸 고르게 안내 */
+function NotFound({ query, results, onReset }: { query: string; results: ReturnType<typeof findMenus>; onReset: () => void }) {
+  const unit = (m: MenuLite) => (m.basis === "100g" ? "kcal/100g" : "kcal");
+  return (
+    <section className="py-4">
+      <p className="text-base font-bold">&lsquo;{query}&rsquo; 비교는 아직 없어요</p>
+      {results.length > 0 ? (
+        <ul className="mt-3 divide-y divide-line">
+          {results.map(({ menu, lighter }) => (
+            <li key={menu.id} className="py-3">
+              <p className="flex items-baseline justify-between gap-3 text-sm">
+                <span>
+                  <span className="text-muted">{menu.brand}</span> <span className="font-semibold">{menu.name}</span>
+                </span>
+                <span className="num shrink-0 text-muted">
+                  {fmt(menu.kcal)}
+                  {unit(menu)}
+                </span>
+              </p>
+              {lighter.length > 0 ? (
+                <ul className="mt-2 space-y-1 rounded-xl bg-accent/8 px-3 py-2">
+                  {lighter.map((l) => (
+                    <li key={l.id} className="flex items-baseline justify-between gap-3 text-sm">
+                      <span>
+                        <span className="font-semibold text-accent">차라리</span> <span className="font-semibold">{l.name}</span>
+                      </span>
+                      <span className="num shrink-0 font-semibold text-accent">
+                        −{fmt(menu.kcal - l.kcal)}
+                        {unit(l)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-xs text-muted">같은 가게에 더 가벼운 {menu.category} 정보는 아직 없어요</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-sm text-muted">아직 조사하지 못한 메뉴예요. 위 탭에서 비슷한 걸 골라보세요.</p>
+      )}
+      <button type="button" onClick={onReset} className="press mt-2 min-h-11 text-sm font-semibold underline underline-offset-2">
+        전체 비교 보기
+      </button>
+    </section>
+  );
+}
+
+export default function HomeScreen({ battles, menus, isSample }: Props) {
   const [toast, setToast] = useState<ToastState>(null);
   const [eating, setEating] = useState<Eating | null>(null);
   const [sort, setSort] = useState<SortId>("default");
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
   const closeToast = useCallback(() => setToast(null), []);
 
   const records = useSyncExternalStore(recordStore.subscribe, recordStore.getSnapshot, recordStore.getServerSnapshot);
@@ -54,10 +106,22 @@ export default function HomeScreen({ battles, isSample }: Props) {
   const cravings = [...counts].sort((a, b) => b[1] - a[1]);
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   const craving = cravings.some(([c]) => c === hash) ? hash : null;
-  const shown = sortBattles(craving ? battles.filter((b) => b.category === craving) : battles, sort);
+  // 찾는 중이면 탭과 상관없이 전체에서 찾는다 (치킨 탭에서 "빅맥"을 쳐도 나오게)
+  const shown = sortBattles(searching ? findBattles(battles, query) : craving ? battles.filter((b) => b.category === craving) : battles, sort);
+  // 비교 카드가 없으면: 그 메뉴와 같은 가게의 더 가벼운 메뉴라도 보여준다
+  const fallback = searching && shown.length === 0 ? findMenus(menus, query) : [];
+
+  // 검색어 기록: 입력이 멈추고 0.8초 뒤 한 번 (사람들이 뭘 찾는데 없는지 알려고)
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return;
+    const t = setTimeout(() => track("search", { query: q, results: shown.length }), 800);
+    return () => clearTimeout(t);
+  }, [query, shown.length]);
 
   /** c가 ""이면 전체 */
   const pickCraving = (next: string) => {
+    setQuery(""); // 탭을 누르면 찾기는 지운다
     if (next === (craving ?? "")) return; // 이미 고른 탭
     if (next) track("craving", { category: next });
     // 주소만 바꾸고(새로고침 없이) 화면에 알린다. 뒤로가기를 누르면 브라우저가 hashchange를 보내준다
@@ -119,11 +183,30 @@ export default function HomeScreen({ battles, isSample }: Props) {
       </header>
 
       {/* 음식 종류 탭: 스크롤해도 위에 붙어 있다 */}
-      <nav aria-label="음식 종류" className="sticky top-0 z-10 mt-2 border-b border-line bg-paper px-4">
-        <div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto">
+      <nav aria-label="음식 종류" className="sticky top-0 z-10 mt-2 border-b border-line bg-paper px-4 pt-2">
+        {/* 빠른 찾기: 땡기는 메뉴를 바로 찾는다. 글자는 16px(text-base)이라야 아이폰이 화면을 확대하지 않는다 */}
+        <form role="search" onSubmit={(e) => e.preventDefault()} className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="메뉴나 가게 이름 (뿌링클, 빅맥…)"
+            aria-label="메뉴나 가게 이름으로 찾기"
+            autoComplete="off"
+            enterKeyHint="search"
+            className="h-11 w-full rounded-xl bg-track pr-11 pl-11 text-base outline-none placeholder:text-muted focus:ring-2 focus:ring-ink"
+          />
+          {searching && (
+            <button type="button" onClick={() => setQuery("")} aria-label="찾기 지우기" className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-xl text-muted">
+              ×
+            </button>
+          )}
+        </form>
+        <div className="no-scrollbar -mx-1 mt-1 flex gap-1 overflow-x-auto">
           {[["", battles.length] as const, ...cravings].map(([c, n]) => {
             const Icon = CRAVING_ICONS[c];
-            const on = c === (craving ?? "");
+            const on = !searching && c === (craving ?? "");
             return (
               <button
                 key={c || "all"}
@@ -148,7 +231,14 @@ export default function HomeScreen({ battles, isSample }: Props) {
           </p>
         )}
 
-        <div className="flex justify-end pt-2">
+        <div className={`flex items-center justify-between pt-2 ${searching && shown.length === 0 ? "hidden" : ""}`}>
+          <p className="text-sm text-muted" aria-live="polite">
+            {searching && shown.length > 0 && (
+              <>
+                &lsquo;{query.trim()}&rsquo; 비교 <span className="num font-semibold text-ink">{shown.length}</span>개
+              </>
+            )}
+          </p>
           <label className="flex items-center gap-1">
             <span className="sr-only">정렬</span>
             <select
@@ -164,6 +254,8 @@ export default function HomeScreen({ battles, isSample }: Props) {
             </select>
           </label>
         </div>
+
+        {searching && shown.length === 0 && <NotFound query={query.trim()} results={fallback} onReset={() => setQuery("")} />}
 
         <ul>
           {shown.map((b) => (

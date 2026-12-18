@@ -60,6 +60,29 @@ export function topCategory(records: EatRecord[], now: Date = new Date()): strin
   return best;
 }
 
+/** 달력용: 그 달의 날짜(1~31)별로 아낀 칼로리와 기록. month0은 0=1월 */
+export function dailySaved(records: EatRecord[], year: number, month0: number): Map<number, { kcal: number; records: EatRecord[] }> {
+  const days = new Map<number, { kcal: number; records: EatRecord[] }>();
+  for (const r of records) {
+    const d = new Date(r.at);
+    if (d.getFullYear() !== year || d.getMonth() !== month0) continue;
+    const day = days.get(d.getDate()) ?? { kcal: 0, records: [] };
+    day.kcal += Math.max(0, r.savedKcal);
+    day.records.push(r);
+    days.set(d.getDate(), day);
+  }
+  return days;
+}
+
+/** 달력 칸 진하기 0~4. 0은 기록 없음, 1은 기록은 있지만 아낀 게 거의 없음 */
+export function savedLevel(kcal: number, hasRecord: boolean): 0 | 1 | 2 | 3 | 4 {
+  if (!hasRecord) return 0;
+  if (kcal >= 800) return 4;
+  if (kcal >= 400) return 3;
+  if (kcal >= 100) return 2;
+  return 1;
+}
+
 // ---- 저장소 (try/catch로 감싸서, 사파리 사생활 보호 모드 등에서도 앱이 죽지 않게) ----
 
 let cache: EatRecord[] | null = null;

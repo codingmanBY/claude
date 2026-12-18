@@ -5,6 +5,7 @@ import type { EatRecord } from "@/lib/records";
 import { useCountUp } from "./useCountUp";
 import ShareButton from "./ShareButton";
 import { Share } from "./icons";
+import MonthCalendar from "./MonthCalendar";
 
 type Props = {
   records: EatRecord[];
@@ -16,11 +17,10 @@ type Props = {
 };
 
 const fmt = (n: number) => n.toLocaleString("ko-KR");
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "numeric", day: "numeric" });
 
 /**
  * 오른쪽 위 큰 숫자 "이번 달 아낀 kcal". 누르면 기록 창이 열린다.
- * - 기록 창: 이번 달 아낀 칼로리를 크게 + 공유 + 먹은 목록
+ * - 기록 창: 이번 달 아낀 칼로리를 크게 + 공유 + 달력(날짜별 색칠) + 먹은 목록
  * - 기록이 하나도 없으면 숫자(0)만 보이고 눌리지 않는다
  */
 export default function SavedSummary({ records, total, count, category, onRemove, onShareOpen }: Props) {
@@ -52,7 +52,7 @@ export default function SavedSummary({ records, total, count, category, onRemove
       <dialog
         ref={dialog}
         aria-labelledby="history-title"
-        className="m-auto w-[min(92vw,400px)] rounded-2xl border border-line bg-paper p-5 text-ink backdrop:bg-black/50"
+        className="m-auto max-h-[90dvh] w-[min(92vw,400px)] overflow-y-auto rounded-2xl border border-line bg-paper p-5 text-ink backdrop:bg-black/50"
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
       >
         <h2 id="history-title" className="text-xs text-muted">
@@ -73,27 +73,8 @@ export default function SavedSummary({ records, total, count, category, onRemove
           </div>
         )}
 
-        <ul className="mt-4 max-h-[45vh] divide-y divide-line overflow-y-auto border-y border-line">
-          {records.toReversed().map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-2 py-2">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{r.menuName ?? r.category}</p>
-                <p className="num text-xs text-muted">
-                  {fmtDate(r.at)}
-                  {r.amount && ` · ${r.amount}`} · {fmt(r.savedKcal)}kcal 아낌
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label={`${r.menuName ?? r.category} 삭제`}
-                onClick={() => onRemove(r.id)}
-                className="press min-h-11 shrink-0 px-2 text-sm text-muted"
-              >
-                삭제
-              </button>
-            </li>
-          ))}
-        </ul>
+        {/* 한 달 달력: 아낀 날일수록 진한 초록. 날짜를 누르면 그날 먹은 것 */}
+        <MonthCalendar records={records} onRemove={onRemove} />
         <button type="button" onClick={() => dialog.current?.close()} className="press mt-4 min-h-11 w-full rounded-xl border border-line text-sm font-semibold">
           닫기
         </button>
