@@ -1,12 +1,12 @@
 import data from "@/generated/menus.json";
 import type { MenuData } from "@/types/menu";
-import { scoreMenus } from "@/lib/compare";
-import SearchScreen from "@/components/SearchScreen";
+import { resolveBattles } from "@/lib/battles";
+import { BATTLES } from "../../config/battles";
+import HomeScreen from "@/components/HomeScreen";
 
-const { menus, baselines, isSample } = data as MenuData;
-const scored = scoreMenus(menus, baselines);
-const categories = [...new Set(menus.map((m) => m.category))];
+const { menus, isSample } = data as MenuData;
+const battles = resolveBattles(BATTLES, menus);
 
 export default function Home() {
-  return <SearchScreen menus={scored} categories={categories} isSample={isSample} />;
+  return <HomeScreen battles={battles} isSample={isSample} />;
 }

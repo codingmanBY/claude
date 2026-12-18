@@ -1,37 +1,25 @@
 @import "tailwindcss";
 
+/* 흰 바탕 + 시그니처 초록 하나. 다크 모드는 쓰지 않는다 */
 :root {
-  --paper: #faf7f2;
+  color-scheme: light;
+  --paper: #ffffff;
   --surface: #ffffff;
-  --ink: #1f1d1a;
-  --muted: #5f584f;
-  --line: #e4ddd2;
-  --accent: #ff6a2b;
-  --go: #2e9e5b;
+  --ink: #111111;
+  --muted: #767676;
+  --line: #ececec;
+  --track: #f4f4f4;
+  /* 시그니처 색 "차라리 초록". 큰 숫자·점·포인트에 쓴다 */
+  --accent: #00a85a;
+  --on-accent: #ffffff;
+  --go: #00a85a;
   --warn: #e0a100;
-  --stop: #d6453d;
-  --hold: #9a948b;
-  --track: #efe9df;
-  /* 글자로 쓸 때의 신호등/포인트 색 (명도 대비 4.5:1 이상) */
-  --go-text: #217a47;
-  --stop-text: #c03a33;
-  --on-accent: #1f1d1a;
-  --toast-accent: #ff6a2b;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #161412;
-    --surface: #1f1c19;
-    --ink: #f3efe8;
-    --muted: #b3aba0;
-    --line: #37322c;
-    --track: #2c2824;
-    --hold: #7d776f;
-    --go-text: #2e9e5b;
-    --stop-text: #e5615a;
-    --toast-accent: #b23c0a;
-  }
+  --stop: #e5484d;
+  --hold: #b4b4b4;
+  /* 작은 글자로 쓸 때 (명도 대비 4.5:1 이상) */
+  --go-text: #0b7a43;
+  --stop-text: #c8333a;
+  --toast-accent: #4ade80;
 }
 
 @theme inline {
@@ -98,6 +86,24 @@ html {
 }
 .toast-in {
   animation: toast-in 160ms ease-out;
+}
+
+/* 숫자가 늘어날 때 살짝 튀어오르기 (먹었어요 직후) */
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop {
+  display: inline-block;
+  transform-origin: left bottom;
+  animation: pop 420ms ease-out;
 }
 
 input[type="search"]::-webkit-search-cancel-button {
