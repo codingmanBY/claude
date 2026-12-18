@@ -337,7 +337,7 @@ export default function HomeScreen({ battles, menus, isSample }: Props) {
 
       <footer className="mt-6 border-t border-line px-4 pt-4 pb-20 text-xs leading-relaxed text-muted">
         영양 정보는 각 출처 기준이며 실제 제품과 다를 수 있어요. 살이 빠지는지는 하루 전체 식사에 달려 있어요. 의학적 조언이
-        아니에요.
+        아니에요. 더 나은 앱을 위해 방문 통계(어떤 메뉴를 찾고 눌렀는지)를 이름 없이 모아요. 먹은 기록은 이 기기에만 저장돼요.
       </footer>
 
       {eating && <AmountDialog eating={eating} onSave={saveEaten} onClose={() => setEating(null)} />}
