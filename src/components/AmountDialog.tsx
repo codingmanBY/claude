@@ -7,7 +7,7 @@ import { basisUnit } from "@/lib/compare";
 export type Eating = { menuId: string; name: string; category: string; basis: string; kcal: number | null; proteinG: number | null; saved: number };
 
 const MIN = 0.1;
-const MAX = 10;
+const MAX = 20; // 100g 단위 치킨 한 마리(1kg 넘게)도 넣을 수 있게
 const STEP = 0.5;
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 const round1 = (x: number) => Math.round(x * 10) / 10;
@@ -80,7 +80,7 @@ export default function AmountDialog({ eating, onSave, onClose }: { eating: Eati
       </div>
       <p className="num text-center text-sm text-muted">
         {n == null ? (
-          <span className="text-stop-text">0.1부터 10까지 숫자로 써주세요</span>
+          <span className="text-stop-text">0.1부터 {MAX}까지 숫자로 써주세요</span>
         ) : (
           <>
             {unit.startsWith("×") && `${amountLabel(eating.basis, n)} · `}

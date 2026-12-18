@@ -10,13 +10,14 @@ type Props = { battle: Battle; orderLabel: string; onEaten: (b: Battle) => void;
  * 1) 가게 · 얼마나 줄어드는지  2) 차라리 이거 + 열량  3) 평소 메뉴(흐리게)  4) 버튼
  */
 export default function BattleCard({ battle: b, orderLabel, onEaten, onOrder }: Props) {
+  // 치킨처럼 100g 기준이면 숫자마다 "/100g"를 붙여서 한 끼 전체로 착각하지 않게 한다
+  const unit = b.per ? `kcal/${b.per}` : "kcal";
   return (
     <article className="border-b border-line py-5">
       <h2 className="text-xs text-muted">
         <span className="font-semibold text-ink">{b.brand}</span>
-        {b.per && ` · ${b.per} 기준`}
         {b.userDb && " · 참고값"}
-        <span className="num font-semibold text-accent"> · −{fmt(b.diff)}kcal</span>
+        <span className="num font-semibold text-accent"> · −{fmt(b.diff)}{unit}</span>
       </h2>
 
       {/* 눈이 가장 먼저 가야 하는 곳: 연한 초록 칸 */}
@@ -24,13 +25,16 @@ export default function BattleCard({ battle: b, orderLabel, onEaten, onOrder }: 
         <p className="min-w-0 text-base leading-snug font-bold">{b.light.items.join(" + ")}</p>
         <p className="num shrink-0 text-accent">
           <span className="text-xl font-bold">{fmt(b.light.kcal)}</span>
-          <span className="text-xs font-semibold">kcal</span>
+          <span className="text-xs font-semibold">{unit}</span>
         </p>
       </div>
 
       <div className="mt-2 flex items-baseline justify-between gap-3 px-3 text-sm text-muted">
         <p className="min-w-0 leading-snug">{b.heavy.items.join(" + ")} 대신</p>
-        <p className="num shrink-0 line-through">{fmt(b.heavy.kcal)}kcal</p>
+        <p className="num shrink-0 line-through">
+          {fmt(b.heavy.kcal)}
+          {unit}
+        </p>
       </div>
 
       <div className="mt-1 flex items-center justify-between px-2">

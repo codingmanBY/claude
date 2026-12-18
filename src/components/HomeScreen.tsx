@@ -154,7 +154,7 @@ export default function HomeScreen({ battles, isSample }: Props) {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortId)}
-              className="min-h-11 cursor-pointer bg-transparent pr-1 text-right text-xs font-semibold text-ink outline-none"
+              className="min-h-11 cursor-pointer bg-transparent pr-1 text-right text-base text-muted outline-none"
             >
               {SORTS.map((s) => (
                 <option key={s.id} value={s.id}>
