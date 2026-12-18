@@ -13,6 +13,7 @@ import SettingsButton from "./SettingsButton";
 import { Burger, Check, Chicken, Pizza, Scooter, Search } from "./icons";
 import { copiedMessage, openOrderApp, orderAppStore, orderQuery } from "@/lib/order";
 import { APP_OPEN_TIMEOUT_MS, ORDER_APPS } from "../../config/orderApps";
+import { APP_NAME } from "../../config/app";
 
 type Props = { battles: Battle[]; menus: MenuLite[]; isSample: boolean };
 
@@ -196,7 +197,7 @@ export default function HomeScreen({ battles, menus, isSample }: Props) {
     <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col">
       {/* 위: 한 줄 소개 + 설정 / 큰 질문(왼쪽) + 이번 달 아낀 칼로리(오른쪽). 스크롤하면 위로 사라진다 */}
       <header className="px-4 pt-1">
-        <h1 className="sr-only">차라리</h1>
+        <h1 className="sr-only">{APP_NAME}</h1>
         <div className="flex min-h-11 items-center justify-between">
           <p className="text-sm text-muted">{records.length === 0 && "먹고 싶은 건 먹되, 더 가볍게."}</p>
           <SettingsButton app={orderApp} onChange={orderAppStore.set} />

@@ -4,9 +4,10 @@ import type { MenuData } from "@/types/menu";
 import { resolveBattles } from "@/lib/battles";
 import { BRAND_GREEN, brandFont } from "@/lib/brandFont";
 import { BATTLES } from "../../config/battles";
+import { APP_ICON_CHAR, APP_NAME } from "../../config/app";
 
 /** 카톡 등에 링크를 보냈을 때 뜨는 미리보기 그림 */
-export const alt = "차라리 — 이거 먹을 바엔, 차라리 이거";
+export const alt = `${APP_NAME} — 이거 먹을 바엔, 차라리 이거`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -22,8 +23,8 @@ export default async function Image() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#ffffff", padding: "72px 80px", fontFamily: "Pretendard", color: "#111111" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 36 }}>
-          <div style={{ width: 52, height: 52, borderRadius: 14, background: BRAND_GREEN, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32 }}>차</div>
-          차라리
+          <div style={{ width: 52, height: 52, borderRadius: 14, background: BRAND_GREEN, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32 }}>{APP_ICON_CHAR}</div>
+          {APP_NAME}
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 92, lineHeight: 1.15, letterSpacing: -2 }}>
           <div>이거 먹을 바엔,</div>

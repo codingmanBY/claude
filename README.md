@@ -1,4 +1,4 @@
-# 차라리 (구 배달에 만족)
+# 배달에 만족
 
 > 먹고 싶은 건 먹어요. 대신, 차라리 이걸로.
 
@@ -150,7 +150,7 @@ src/lib/
   brandFont.ts            미리보기 그림·아이콘용 글꼴
 src/app/
   opengraph-image.tsx     카톡 등 링크 미리보기 그림 (빌드할 때 만들어짐)
-  icon.tsx, apple-icon.tsx 앱 아이콘 (초록 바탕 흰 '차')
+  icon.tsx, apple-icon.tsx 앱 아이콘 (초록 바탕 흰 '배')
   manifest.ts             '홈 화면에 추가' 설정
 src/components/           화면 컴포넌트
 tests/                    단위 테스트

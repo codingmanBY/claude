@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { GA_ID } from "@/lib/analytics";
+import { APP_NAME } from "../../config/app";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -17,10 +18,10 @@ const SITE_URL = "https://delivery-kcal.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "차라리",
+  title: APP_NAME,
   description: "이거 먹을 바엔, 차라리 이거. 배달 메뉴 가볍게 고르기.",
-  openGraph: { title: "차라리", description: "이거 먹을 바엔, 차라리 이거. 배달 메뉴, 같은 가게에서 더 가볍게.", url: "/", siteName: "차라리", locale: "ko_KR", type: "website" },
-  appleWebApp: { title: "차라리", capable: true, statusBarStyle: "default" },
+  openGraph: { title: APP_NAME, description: "이거 먹을 바엔, 차라리 이거. 배달 메뉴, 같은 가게에서 더 가볍게.", url: "/", siteName: APP_NAME, locale: "ko_KR", type: "website" },
+  appleWebApp: { title: APP_NAME, capable: true, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
