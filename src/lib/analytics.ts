@@ -2,7 +2,7 @@
  * 이벤트 기록. 분석 도구를 정하면 여기 한 곳만 바꾸면 된다.
  * 지금은 window.dataLayer에 쌓고, 개발 중에는 콘솔에 찍는다.
  */
-export type EventName = "search" | "card_click" | "eaten" | "order_click";
+export type EventName = "craving" | "eaten" | "order_click";
 
 declare global {
   interface Window {

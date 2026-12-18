@@ -10,8 +10,9 @@ describe("shareCopy", () => {
     expect(t.month).toBe("2026년 12월");
     expect(t.text).toBe("이번 달 치킨 먹고도 1,240kcal 아낌 · 차라리");
   });
-  it("체지방에는 꼭 '추정'이 붙는다", () => {
-    expect(shareCopy({ total: 7700, count: 1, category: "피자", now }).fat).toBe("체지방 약 1,000g 추정");
+  it("하루 권장량으로 바꾼다", () => {
+    expect(shareCopy({ total: 3000, count: 1, category: "피자", now }).days).toBe("1.5일치");
+    expect(shareCopy({ total: 700, count: 1, category: "피자", now }).days).toBe("0.4일치");
   });
   it("카테고리가 없으면 '배달'", () => {
     expect(shareCopy({ total: 0, count: 0, category: null, now }).lead).toBe("이번 달 배달 먹고도");

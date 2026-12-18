@@ -1,4 +1,4 @@
-import { estimatedFatGrams } from "./compare";
+import { DAILY_KCAL } from "../../config/nutrition";
 
 export const SHARE_W = 1080;
 export const SHARE_H = 1920;
@@ -13,7 +13,8 @@ export function shareCopy({ total, count, category, now }: ShareData) {
     lead,
     number: total.toLocaleString("ko-KR"),
     unit: "kcal 아낌",
-    fat: `체지방 약 ${estimatedFatGrams(total).toLocaleString("ko-KR")}g 추정`,
+    /** 아낀 칼로리를 하루 권장량으로 바꾼 것: 3,000kcal → "1.5일치" */
+    days: `${(Math.round((total / DAILY_KCAL) * 10) / 10).toLocaleString("ko-KR")}일치`,
     count: `${count}번 덜 부담스러운 걸로 골랐어요`,
     /** 공유 시트에 같이 들어가는 글 */
     text: `${lead} ${total.toLocaleString("ko-KR")}kcal 아낌 · 차라리`,
@@ -102,7 +103,7 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareData, fo
   };
   row("기록", `${data.count}번`);
   row("아낀 칼로리", `${t.number}kcal`, true);
-  row("체지방 환산", t.fat.replace("체지방 ", ""));
+  row("하루 권장량으로", t.days);
 
   ctx.fillStyle = C.ink;
   ctx.fillRect(X, y, R - X, 4);
@@ -110,5 +111,5 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareData, fo
   // 하단 (스토리 UI 영역 위)
   ctx.font = f(500, 32);
   ctx.fillStyle = C.muted;
-  ctx.fillText("7,700kcal ≈ 1kg 기준 추정치예요. 의학적 조언이 아니에요.", X, SHARE_H - 300);
+  ctx.fillText(`하루 ${DAILY_KCAL.toLocaleString("ko-KR")}kcal 기준이에요. 의학적 조언이 아니에요.`, X, SHARE_H - 300);
 }
