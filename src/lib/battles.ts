@@ -2,8 +2,12 @@ import type { BattleConfig } from "../../config/battles";
 import type { Menu } from "../types/menu";
 import { basisUnit } from "./compare";
 
+/** 한쪽에 들어간 메뉴 하나. label은 화면에 보일 이름("포테이토 씬 2조각") */
+export type Part = { label: string; category: string; kcal: number };
+
 export type Side = {
   items: string[];
+  parts: Part[];
   kcal: number;
   proteinG: number | null; // 하나라도 미공개면 null
 };
@@ -22,6 +26,8 @@ export type Battle = {
   userDb: boolean;
 };
 
+const label = (menu: Menu, n: number) => (n > 1 ? `${menu.name} ${amountLabel(menu.basis, n)}` : menu.name);
+
 /** 설정의 메뉴 이름을 CSV에서 찾아 열량을 더한다. 못 찾거나 오른쪽이 더 가볍지 않으면 에러. */
 export function resolveBattle(c: BattleConfig, menus: Menu[], index = 0): Battle {
   const used: Menu[] = [];
@@ -36,7 +42,8 @@ export function resolveBattle(c: BattleConfig, menus: Menu[], index = 0): Battle
     return {
       picked,
       side: {
-        items: picked.map(({ menu, n }) => (n > 1 ? `${menu.name} ${amountLabel(menu.basis, n)}` : menu.name)),
+        items: picked.map(({ menu, n }) => label(menu, n)),
+        parts: picked.map(({ menu, n }) => ({ label: label(menu, n), category: menu.category, kcal: Math.round(menu.kcal! * n) })),
         proteinG: picked.some(({ menu }) => menu.proteinG == null) ? null : Math.round(picked.reduce((s, { menu, n }) => s + menu.proteinG! * n, 0)),
         kcal: Math.round(picked.reduce((s, { menu, n }) => s + menu.kcal! * n, 0)),
       },
@@ -97,4 +104,30 @@ export function sortBattles(list: Battle[], sort: SortId): Battle[] {
   if (sort === "default") return list; // 기본: config/battles.ts에 적은 순서
   const key = (b: Battle) => (sort === "saved" ? -b.diff : b.light.kcal);
   return list.toSorted((a, b) => Number(a.per != null) - Number(b.per != null) || key(a) - key(b));
+}
+
+/**
+ * "뭐가 바뀌었는지" 한 단계씩.
+ * - 양쪽에 똑같이 있는 메뉴는 그대로라서 뺀다 (빅맥 → 빅맥)
+ * - 같은 종류(버거끼리, 음료끼리…)는 "A → B"로 짝짓는다
+ * - 짝이 없으면 "빼기" 또는 "추가"
+ */
+export type Step = { type: "swap"; from: string; to: string } | { type: "remove"; from: string } | { type: "add"; to: string };
+
+export function swapSteps(heavy: Side, light: Side): Step[] {
+  const removed = heavy.parts.filter((h) => !light.parts.some((l) => l.label === h.label));
+  const added = light.parts.filter((l) => !heavy.parts.some((h) => h.label === l.label));
+  const steps: Step[] = [];
+  for (const h of removed) {
+    const i = added.findIndex((a) => a.category === h.category);
+    if (i >= 0) steps.push({ type: "swap", from: h.label, to: added.splice(i, 1)[0].label });
+    else steps.push({ type: "remove", from: h.label });
+  }
+  // 짝을 못 찾은 사이드는 위에서 이미 "빼기"가 됐으니, 남은 추가 메뉴 중 사이드는 앞의 빼기와 짝지어 바꾸기로 본다
+  for (const a of added) {
+    const j = steps.findIndex((st) => st.type === "remove");
+    if (j >= 0) steps[j] = { type: "swap", from: (steps[j] as { from: string }).from, to: a.label };
+    else steps.push({ type: "add", to: a.label });
+  }
+  return steps;
 }

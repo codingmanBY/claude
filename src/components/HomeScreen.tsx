@@ -83,7 +83,7 @@ export default function HomeScreen({ battles, isSample }: Props) {
     track("eaten", { menuId: e.menuId, category: e.category, savedKcal: saved, amount: n });
     setToast({
       key: Date.now(),
-      message: saved > 0 ? `${fmt(saved)}kcal 아꼈어요` : "기록했어요",
+      ...(saved > 0 ? { big: `−${fmt(saved)}kcal`, message: "아꼈어요. 잘 골랐어요!" } : { message: "기록했어요" }),
       onUndo: () => recordStore.remove(rec.id),
     });
   };

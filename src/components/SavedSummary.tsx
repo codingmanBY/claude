@@ -34,7 +34,10 @@ export default function SavedSummary({ records, total, count, category, onRemove
     <span className="relative block w-32 text-left">
       {/* 설명은 숫자 바로 위에 띄워서, 줄 맞춤은 숫자 기준으로만 한다 */}
       <span className="absolute bottom-full left-0 mb-1 text-[11px] whitespace-nowrap text-muted">이번 달 아낀 kcal</span>
-      <span className="num text-4xl leading-none font-extrabold tracking-tighter text-accent">{fmt(shown)}</span>
+      {/* total이 바뀌면 key가 바뀌어서 pop 애니메이션이 다시 돈다 */}
+      <span key={total} className={`num text-4xl leading-none font-extrabold tracking-tighter text-accent ${total > 0 ? "pop" : ""}`}>
+        {fmt(shown)}
+      </span>
     </span>
   );
 
