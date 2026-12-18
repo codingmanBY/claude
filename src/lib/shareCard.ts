@@ -1,4 +1,5 @@
 import { DAILY_KCAL } from "../../config/nutrition";
+import { APP_NAME } from "../../config/app";
 
 export const SHARE_W = 1080;
 export const SHARE_H = 1920;
@@ -17,7 +18,7 @@ export function shareCopy({ total, count, category, now }: ShareData) {
     days: `${(Math.round((total / DAILY_KCAL) * 10) / 10).toLocaleString("ko-KR")}일치`,
     count: `${count}번 덜 부담스러운 걸로 골랐어요`,
     /** 공유 시트에 같이 들어가는 글 */
-    text: `${lead} ${total.toLocaleString("ko-KR")}kcal 아낌 · 차라리`,
+    text: `${lead} ${total.toLocaleString("ko-KR")}kcal 아낌 · ${APP_NAME}`,
   };
 }
 
@@ -45,8 +46,8 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareData, fo
   // 상단: 서비스 이름 + 월
   ctx.fillStyle = C.ink;
   ctx.font = f(800, 56);
-  ctx.fillText("차라리", X, 360);
-  const w = ctx.measureText("차라리").width;
+  ctx.fillText(APP_NAME, X, 360);
+  const w = ctx.measureText(APP_NAME).width;
   ctx.fillStyle = C.accent;
   ctx.beginPath();
   ctx.arc(X + w + 18, 350, 10, 0, Math.PI * 2);

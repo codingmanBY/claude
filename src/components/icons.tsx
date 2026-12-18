@@ -45,6 +45,13 @@ export const Chicken = (p: P) => (
 
 /* ── 버튼 ─────────────────────────── */
 
+export const Search = (p: P) => (
+  <Svg {...p}>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="M15.5 15.5L20 20" />
+  </Svg>
+);
+
 export const Check = (p: P) => (
   <Svg {...p}>
     <path d="M5 12.5l4.5 4.5L19 7.5" />

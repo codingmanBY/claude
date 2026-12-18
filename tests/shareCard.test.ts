@@ -8,7 +8,7 @@ describe("shareCopy", () => {
     expect(t.lead).toBe("이번 달 치킨 먹고도");
     expect(t.number).toBe("1,240");
     expect(t.month).toBe("2026년 12월");
-    expect(t.text).toBe("이번 달 치킨 먹고도 1,240kcal 아낌 · 차라리");
+    expect(t.text).toBe("이번 달 치킨 먹고도 1,240kcal 아낌 · 배달에 만족");
   });
   it("하루 권장량으로 바꾼다", () => {
     expect(shareCopy({ total: 3000, count: 1, category: "피자", now }).days).toBe("1.5일치");
