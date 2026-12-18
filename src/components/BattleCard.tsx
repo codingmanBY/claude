@@ -44,7 +44,7 @@ export default function BattleCard({ battle: b, orderLabel, onEaten, onOrder }: 
           className="press -mr-1 flex min-h-11 items-center gap-1 px-1 text-sm font-semibold text-ink"
         >
           <Scooter className="size-4" />
-          {orderLabel}에서 시키기 ›
+          {orderLabel}에서 시키기 <span aria-hidden>›</span>
         </button>
       </div>
     </article>

@@ -4,22 +4,10 @@ import { basisUnit } from "./compare";
 
 export type Side = {
   items: string[];
-  icons: FoodIcon[];
   kcal: number;
   proteinG: number | null; // 하나라도 미공개면 null
 };
 
-/** 음식 그림 이름. 그림은 src/components/icons.tsx에 있다 (브랜드 사진은 저작권 때문에 안 쓴다) */
-export type FoodIcon = "burger" | "fries" | "cup" | "pizza" | "chicken" | "ring";
-
-function icon(m: Menu): FoodIcon {
-  if (m.category === "버거") return "burger";
-  if (m.category === "피자") return "pizza";
-  if (m.category === "음료") return "cup";
-  if (/후라이|프라이|포테이토|감자/.test(m.name) && m.category === "사이드") return "fries";
-  if (/어니언/.test(m.name)) return "ring";
-  return "chicken";
-}
 export type Battle = {
   id: string;
   brand: string;
@@ -49,7 +37,6 @@ export function resolveBattle(c: BattleConfig, menus: Menu[], index = 0): Battle
       picked,
       side: {
         items: picked.map(({ menu, n }) => (n > 1 ? `${menu.name} ${amountLabel(menu.basis, n)}` : menu.name)),
-        icons: picked.flatMap(({ menu, n }) => Array<FoodIcon>(n).fill(icon(menu))),
         proteinG: picked.some(({ menu }) => menu.proteinG == null) ? null : Math.round(picked.reduce((s, { menu, n }) => s + menu.proteinG! * n, 0)),
         kcal: Math.round(picked.reduce((s, { menu, n }) => s + menu.kcal! * n, 0)),
       },
@@ -92,4 +79,22 @@ const round1 = (x: number) => Math.round(x * 10) / 10;
 export function amountLabel(basis: string, n: number): string {
   const m = basisUnit(basis).match(/^(\d+)(.+)$/);
   return m ? `${round1(Number(m[1]) * n)}${m[2]}` : `${round1(n)}인분`;
+}
+
+/** 정렬 방법. 첫 번째가 기본 */
+export const SORTS = [
+  { id: "default", label: "기본순" },
+  { id: "saved", label: "많이 아끼는 순" },
+  { id: "light", label: "칼로리 낮은 순" },
+] as const;
+export type SortId = (typeof SORTS)[number]["id"];
+
+/**
+ * 정렬. 치킨처럼 "100g 기준" 카드는 한 끼 전체 카드와 숫자를 바로 비교할 수 없어서
+ * (100g 236kcal이 버거 세트보다 가벼워 보이면 안 된다) 항상 뒤로 모아서 그 안에서만 정렬한다.
+ */
+export function sortBattles(list: Battle[], sort: SortId): Battle[] {
+  if (sort === "default") return list; // 기본: config/battles.ts에 적은 순서
+  const key = (b: Battle) => (sort === "saved" ? -b.diff : b.light.kcal);
+  return list.toSorted((a, b) => Number(a.per != null) - Number(b.per != null) || key(a) - key(b));
 }

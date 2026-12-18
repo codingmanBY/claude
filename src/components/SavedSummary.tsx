@@ -31,7 +31,7 @@ export default function SavedSummary({ records, total, count, category, onRemove
   // 숫자가 아래에 있어야 옆의 "오늘 뭐 땡겨요?"와 바닥 줄이 맞는다
   const number = (
     // 폭을 고정(w-32)해서 숫자가 0이든 12,345든 글자 시작점이 움직이지 않게 한다
-    <span className="relative block w-32 text-left" aria-live="polite">
+    <span className="relative block w-32 text-left">
       {/* 설명은 숫자 바로 위에 띄워서, 줄 맞춤은 숫자 기준으로만 한다 */}
       <span className="absolute bottom-full left-0 mb-1 text-[11px] whitespace-nowrap text-muted">이번 달 아낀 kcal</span>
       <span className="num text-4xl leading-none font-extrabold tracking-tighter text-accent">{fmt(shown)}</span>

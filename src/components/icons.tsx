@@ -3,8 +3,7 @@
  * - 글자색(currentColor)을 따라가서, className의 text-색으로 색을 바꿀 수 있다.
  * - 크기는 className의 size-5(20px), size-7(28px) 같은 것으로 정한다.
  */
-import type { ReactElement, SVGProps } from "react";
-import type { FoodIcon } from "@/lib/battles";
+import type { SVGProps } from "react";
 
 type P = SVGProps<SVGSVGElement>;
 
@@ -16,28 +15,13 @@ function Svg({ children, ...props }: P) {
   );
 }
 
-/* ── 음식 ─────────────────────────── */
+/* ── 음식 종류 탭 ─────────────────────────── */
 
 export const Burger = (p: P) => (
   <Svg {...p}>
     <path d="M4 10.5a8 5.5 0 0 1 16 0z" />
     <path d="M3.5 14h17" />
     <path d="M4.5 17.5h15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z" />
-  </Svg>
-);
-
-export const Fries = (p: P) => (
-  <Svg {...p}>
-    <path d="M8 10V4M11 10V3M14 10V4.5M17 10V6" />
-    <path d="M5.5 10h13l-1.6 10h-9.8z" />
-  </Svg>
-);
-
-export const Cup = (p: P) => (
-  <Svg {...p}>
-    <path d="M6 8h12l-1.4 12.5h-9.2z" />
-    <path d="M5 8h14" />
-    <path d="M12.5 8l2-5h2.5" />
   </Svg>
 );
 
@@ -58,15 +42,6 @@ export const Chicken = (p: P) => (
     <circle cx="4.5" cy="16.5" r="1.4" />
   </Svg>
 );
-
-export const Ring = (p: P) => (
-  <Svg {...p}>
-    <ellipse cx="12" cy="12" rx="8" ry="6.5" />
-    <ellipse cx="12" cy="12" rx="3.5" ry="2.6" />
-  </Svg>
-);
-
-export const FOOD_ICONS: Record<FoodIcon, (p: P) => ReactElement> = { burger: Burger, fries: Fries, cup: Cup, pizza: Pizza, chicken: Chicken, ring: Ring };
 
 /* ── 버튼 ─────────────────────────── */
 

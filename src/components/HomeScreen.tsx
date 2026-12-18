@@ -3,7 +3,7 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { isTooSoon, monthRecords, monthTotal, recordStore, topCategory } from "@/lib/records";
 import { track } from "@/lib/analytics";
-import { amountLabel, type Battle } from "@/lib/battles";
+import { amountLabel, SORTS, sortBattles, type Battle, type SortId } from "@/lib/battles";
 import BattleCard from "./BattleCard";
 import AmountDialog, { type Eating } from "./AmountDialog";
 import SavedSummary from "./SavedSummary";
@@ -27,20 +27,6 @@ const subscribeHash = (cb: () => void) => {
   return () => window.removeEventListener("hashchange", cb);
 };
 const readHash = () => decodeURIComponent(window.location.hash.slice(1));
-
-/** 정렬 방법. 첫 번째가 기본 */
-const SORTS = [
-  { id: "default", label: "기본순" },
-  { id: "saved", label: "많이 아끼는 순" },
-  { id: "light", label: "칼로리 낮은 순" },
-] as const;
-type SortId = (typeof SORTS)[number]["id"];
-
-function sortBattles(list: Battle[], sort: SortId): Battle[] {
-  if (sort === "saved") return list.toSorted((a, b) => b.diff - a.diff);
-  if (sort === "light") return list.toSorted((a, b) => a.light.kcal - b.light.kcal);
-  return list; // 기본: config/battles.ts에 적은 순서
-}
 
 const CRAVING_ICONS: Record<string, typeof Burger> = { 버거: Burger, 치킨: Chicken, 피자: Pizza };
 
@@ -162,8 +148,7 @@ export default function HomeScreen({ battles, isSample }: Props) {
           </p>
         )}
 
-        <div className="flex items-center justify-between pt-3 text-xs text-muted">
-          <span className="num">{shown.length}개</span>
+        <div className="flex justify-end pt-2">
           <label className="flex items-center gap-1">
             <span className="sr-only">정렬</span>
             <select

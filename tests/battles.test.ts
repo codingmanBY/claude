@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BATTLES } from "../config/battles";
-import { amountLabel, resolveBattle } from "../src/lib/battles";
+import { amountLabel, resolveBattle, resolveBattles, sortBattles } from "../src/lib/battles";
 import { parseMenusCsv } from "../src/lib/parseMenus";
 
 const { menus } = parseMenusCsv(readFileSync("data/menus.csv", "utf8"));
@@ -25,5 +25,19 @@ describe("battles", () => {
     expect(amountLabel("1개(223g)", 0.5)).toBe("0.5개");
     expect(amountLabel("100g", 0.3)).toBe("30g");
     expect(amountLabel("1인분", 1.5)).toBe("1.5인분");
+  });
+  it("정렬: 100g 기준 카드는 항상 뒤로", () => {
+    const all = resolveBattles(BATTLES, menus);
+    for (const sort of ["saved", "light"] as const) {
+      const sorted = sortBattles(all, sort);
+      const firstPer = sorted.findIndex((b) => b.per != null);
+      expect(sorted.slice(firstPer).every((b) => b.per != null)).toBe(true);
+    }
+  });
+  it("정렬: 칼로리 낮은 순 / 많이 아끼는 순", () => {
+    const meals = sortBattles(resolveBattles(BATTLES, menus), "light").filter((b) => b.per == null);
+    expect(meals.map((b) => b.light.kcal)).toEqual(meals.map((b) => b.light.kcal).toSorted((a, b) => a - b));
+    const saved = sortBattles(resolveBattles(BATTLES, menus), "saved").filter((b) => b.per == null);
+    expect(saved.map((b) => b.diff)).toEqual(saved.map((b) => b.diff).toSorted((a, b) => b - a));
   });
 });
