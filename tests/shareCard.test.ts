@@ -8,7 +8,7 @@ describe("shareCopy", () => {
     expect(t.lead).toBe("이번 달 치킨 먹고도");
     expect(t.number).toBe("1,240");
     expect(t.month).toBe("2026년 12월");
-    expect(t.text).toBe("이번 달 치킨 먹고도 1,240kcal 아낌 · 배달에 만족");
+    expect(t.text).toBe("이번 달 치킨 먹고도 1,240kcal 아낌 · 차라리");
   });
   it("체지방에는 꼭 '추정'이 붙는다", () => {
     expect(shareCopy({ total: 7700, count: 1, category: "피자", now }).fat).toBe("체지방 약 1,000g 추정");

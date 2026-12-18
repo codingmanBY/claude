@@ -22,5 +22,8 @@ describe("battles", () => {
     expect(amountLabel("1개(223g)", 2)).toBe("2개");
     expect(amountLabel("100g", 3)).toBe("300g");
     expect(amountLabel("1조각(150g)", 1)).toBe("1조각");
+    expect(amountLabel("1개(223g)", 0.5)).toBe("0.5개");
+    expect(amountLabel("100g", 0.3)).toBe("30g");
+    expect(amountLabel("1인분", 1.5)).toBe("1.5인분");
   });
 });

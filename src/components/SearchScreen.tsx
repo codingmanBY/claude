@@ -56,13 +56,13 @@ export default function SearchScreen({ battles, isSample }: Props) {
     track("eaten", { menuId: e.menuId, category: e.category, savedKcal: saved, amount: n });
     setToast({
       key: Date.now(),
-      message: saved > 0 ? `${fmt(saved)}kcal 아꼈어요 👍` : "기록했어요. 이번 건 평균보다 많아서 0kcal예요",
+      message: saved > 0 ? `${fmt(saved)}kcal 아꼈어요` : "기록했어요. 이번 건 평균보다 많아서 0kcal예요",
       onUndo: () => recordStore.remove(rec.id),
     });
   };
 
   const onEaten = (b: Battle) =>
-    askAmount({ menuId: b.main.id, name: `${b.brand} ${b.light.items.join(" + ")}`, category: b.category, basis: b.per ?? "1인분", kcal: b.light.kcal, saved: b.diff });
+    askAmount({ menuId: b.main.id, name: `${b.brand} ${b.light.items.join(" + ")}`, category: b.category, basis: b.per ?? "1인분", kcal: b.light.kcal, proteinG: b.light.proteinG, saved: b.diff });
 
   const onOrder = async (b: Battle) => {
     const q = orderQuery(b.main);
@@ -81,14 +81,14 @@ export default function SearchScreen({ battles, isSample }: Props) {
       <div className="px-4 pt-4">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-bold">
-            배달에 만족<span className="text-accent">.</span>
+            차라리<span className="text-accent">.</span>
           </h1>
           <div className="flex">
             <HistoryButton records={records} onRemove={recordStore.remove} />
             <SettingsButton app={orderApp} onChange={orderAppStore.set} />
           </div>
         </div>
-        <div className="mt-2">
+        <div className="mt-6 border-b border-line pb-6">
           <SavedSummary total={total} count={count} category={top} onShareOpen={closeToast} />
         </div>
       </div>
@@ -100,8 +100,7 @@ export default function SearchScreen({ battles, isSample }: Props) {
           </p>
         )}
 
-        <p className="mb-3 text-center text-xs text-muted">😋 먹었어요 · 🛵 바로 시키기</p>
-        <ul className="flex flex-col gap-4">
+        <ul className="flex flex-col">
           {battles.map((b) => (
             <li key={b.id}>
               <BattleCard battle={b} orderLabel={ORDER_APPS[orderApp].label} onEaten={onEaten} onOrder={onOrder} />

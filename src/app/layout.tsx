@@ -10,15 +10,12 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "배달에 만족",
-  description: "배달 메뉴, 먹어도 돼요. 대신 이걸로.",
+  title: "차라리",
+  description: "이거 먹을 바엔, 차라리 이거. 배달 메뉴 가볍게 고르기.",
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf7f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#161412" },
-  ],
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

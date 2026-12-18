@@ -1,24 +1,33 @@
 "use client";
-import { estimatedFatGrams } from "@/lib/compare";
 import { useCountUp } from "./useCountUp";
 import ShareButton from "./ShareButton";
+import { Share } from "./icons";
 
 type Props = { total: number; count: number; category: string | null; onShareOpen?: () => void };
 
+/** 이번 달 아낀 칼로리: 숫자만 크게. 기록이 있을 때만 눌러서 공유할 수 있다 */
 export default function SavedSummary({ total, count, category, onShareOpen }: Props) {
   const shown = useCountUp(total);
+  const number = (
+    <span className="num flex items-end gap-1.5 leading-none text-accent" aria-live="polite">
+      <span className="text-7xl font-extrabold tracking-tighter">{shown.toLocaleString("ko-KR")}</span>
+      <span className="pb-2 text-base font-semibold">kcal</span>
+      {count > 0 && <Share className="mb-2.5 ml-1 size-5 text-muted" />}
+    </span>
+  );
+
   return (
-    <section aria-label="이번 달 기록" className="rounded-xl border border-line bg-surface px-4 py-3">
+    <section aria-label="이번 달 아낀 칼로리">
       <p className="text-xs text-muted">이번 달 아낀 칼로리</p>
-      <p className="num mt-0.5 leading-none" aria-live="polite">
-        <span className="text-4xl font-bold tracking-tight">{shown.toLocaleString("ko-KR")}</span>
-        <span className="ml-1 text-base text-muted">kcal</span>
-      </p>
-      <p className="num mt-1.5 text-sm">
-        체지방 약 <strong>{estimatedFatGrams(total).toLocaleString("ko-KR")}g</strong>
-        <span className="text-muted"> 추정 · {count === 0 ? "아직 기록이 없어요" : `${count}번 기록`}</span>
-      </p>
-      <ShareButton data={{ total, count, category }} onOpen={onShareOpen} />
+      <div className="mt-2 -ml-2">
+        {count > 0 ? (
+          <ShareButton data={{ total, count, category }} onOpen={onShareOpen}>
+            {number}
+          </ShareButton>
+        ) : (
+          <div className="px-2">{number}</div>
+        )}
+      </div>
     </section>
   );
 }

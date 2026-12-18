@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { drawShareCard, SHARE_H, SHARE_W, shareCopy, type ShareData } from "@/lib/shareCard";
 
 async function makeImage(data: ShareData): Promise<Blob> {
@@ -20,12 +20,14 @@ async function makeImage(data: ShareData): Promise<Blob> {
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
 }
 
-export default function ShareButton({ data, onOpen }: { data: Omit<ShareData, "now">; onOpen?: () => void }) {
+type Props = { data: Omit<ShareData, "now">; onOpen?: () => void; children: ReactNode };
+
+/** children(버튼 안 글씨)을 누르면 공유 이미지를 만들어 보여준다 */
+export default function ShareButton({ data, onOpen, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [img, setImg] = useState<{ url: string; file: File } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const disabled = data.count === 0;
 
   const open = async () => {
     setBusy(true);
@@ -56,15 +58,9 @@ export default function ShareButton({ data, onOpen }: { data: Omit<ShareData, "n
 
   return (
     <>
-      <button
-        type="button"
-        onClick={open}
-        disabled={disabled || busy}
-        className="press mt-3 min-h-11 w-full rounded-lg bg-accent text-sm font-semibold text-on-accent disabled:bg-track disabled:text-muted"
-      >
-        {disabled ? "기록이 생기면 공유할 수 있어요" : busy ? "만드는 중…" : "이번 달 기록 공유"}
+      <button type="button" onClick={open} disabled={busy} aria-label="이번 달 기록 공유" title={error ?? "이번 달 기록 공유"} className="press min-h-11 px-2">
+        {busy ? <span className="text-xs text-muted">만드는 중…</span> : error ? <span className="text-xs text-stop-text">다시 눌러주세요</span> : children}
       </button>
-      {error && <p className="mt-1 text-xs text-stop-text">{error}</p>}
 
       <dialog
         ref={dialog}
@@ -78,7 +74,7 @@ export default function ShareButton({ data, onOpen }: { data: Omit<ShareData, "n
         )}
         <div className="mt-3 flex gap-2">
           {canShareFile && (
-            <button type="button" onClick={share} className="press min-h-11 flex-1 rounded-lg bg-accent text-sm font-semibold text-on-accent">
+            <button type="button" onClick={share} className="press min-h-11 flex-1 rounded-lg bg-ink text-sm font-semibold text-paper">
               공유하기
             </button>
           )}

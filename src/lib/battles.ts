@@ -4,19 +4,21 @@ import { basisUnit } from "./compare";
 
 export type Side = {
   items: string[];
-  icons: string[];
+  icons: FoodIcon[];
   kcal: number;
   proteinG: number | null; // 하나라도 미공개면 null
 };
 
-/** 음식 그림. 브랜드 사진은 저작권이 있어서 이모지로 대신한다 */
-function icon(m: Menu): string {
-  if (m.category === "버거") return "🍔";
-  if (m.category === "피자") return "🍕";
-  if (m.category === "음료") return "🥤";
-  if (/후라이|프라이|포테이토|감자/.test(m.name) && m.category === "사이드") return "🍟";
-  if (/어니언/.test(m.name)) return "🧅";
-  return "🍗";
+/** 음식 그림 이름. 그림은 src/components/icons.tsx에 있다 (브랜드 사진은 저작권 때문에 안 쓴다) */
+export type FoodIcon = "burger" | "fries" | "cup" | "pizza" | "chicken" | "ring";
+
+function icon(m: Menu): FoodIcon {
+  if (m.category === "버거") return "burger";
+  if (m.category === "피자") return "pizza";
+  if (m.category === "음료") return "cup";
+  if (/후라이|프라이|포테이토|감자/.test(m.name) && m.category === "사이드") return "fries";
+  if (/어니언/.test(m.name)) return "ring";
+  return "chicken";
 }
 export type Battle = {
   id: string;
@@ -47,7 +49,7 @@ export function resolveBattle(c: BattleConfig, menus: Menu[], index = 0): Battle
       picked,
       side: {
         items: picked.map(({ menu, n }) => (n > 1 ? `${menu.name} ${amountLabel(menu.basis, n)}` : menu.name)),
-        icons: picked.flatMap(({ menu, n }) => Array<string>(n).fill(icon(menu))),
+        icons: picked.flatMap(({ menu, n }) => Array<FoodIcon>(n).fill(icon(menu))),
         proteinG: picked.some(({ menu }) => menu.proteinG == null) ? null : Math.round(picked.reduce((s, { menu, n }) => s + menu.proteinG! * n, 0)),
         kcal: Math.round(picked.reduce((s, { menu, n }) => s + menu.kcal! * n, 0)),
       },
@@ -83,8 +85,11 @@ export function resolveBattles(configs: BattleConfig[], menus: Menu[]): Battle[]
   });
 }
 
-/** 먹은 양: ("1개(223g)", 2) → "2개", ("100g", 3) → "300g" */
+/** 소수 첫째 자리까지만: 0.30000000000000004 → 0.3 */
+const round1 = (x: number) => Math.round(x * 10) / 10;
+
+/** 먹은 양: ("1개(223g)", 2) → "2개", ("100g", 3) → "300g", ("1인분", 0.5) → "0.5인분" */
 export function amountLabel(basis: string, n: number): string {
   const m = basisUnit(basis).match(/^(\d+)(.+)$/);
-  return m ? `${Number(m[1]) * n}${m[2]}` : `${n}인분`;
+  return m ? `${round1(Number(m[1]) * n)}${m[2]}` : `${round1(n)}인분`;
 }
